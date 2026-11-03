@@ -53,7 +53,9 @@ Club events.
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
-- Trace layer: HTTP request -> Router -> Service -> Database.
+- Request trace: HTTP route handler (`src/routes/events.js`) receives incoming request.
+- Service layer (`src/services/eventService.js`) processes business logic rules and validation.
+- Data access layer communicates with database (`migrations/001-create-events-and-registrations.sql`).
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
