@@ -73,11 +73,21 @@ Club events.
 - [AC-10] After signing in with a seeded account, `/events` shows the seeded events, each displaying its title, date, and remaining free places.
 - [AC-11] Deleting one event row in the database and reloading `/events` removes that specific event from the screen.
 
+### Slice 2: Register for an event
+- [AC-12] A signed-in member can register for an upcoming event that has free places, and a new row appears in the `registrations` table.
+- [AC-13] A second registration attempt for the same event by the same member is refused with 409 and a message naming the event.
+- [AC-14] Attempting to register for an event with no free places is refused with 409 and a message stating that the event is full.
+- [AC-15] A visitor who is not signed in cannot register and gets redirected or receives 401.
+
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
 | AC-1 | Pending |
+| AC-12 | test/slice2.test.js |
+| AC-13 | test/slice2.test.js |
+| AC-14 | test/slice2.test.js |
+| AC-15 | test/slice2.test.js |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
