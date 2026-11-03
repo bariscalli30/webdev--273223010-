@@ -1,13 +1,20 @@
-const readline = require('node:readline');
-const fs = require('node:fs');
+import readline from 'node:readline';
+import fs from 'node:fs';
+import { EventService } from '../src/services/eventService.js';
 
-// Bir yanıtı JSON formatında ve satır sonu ekleyerek stdout'a gönderir.
+const mockDataLayer = {
+  async getEventById(id) { return { id, title: 'Sample Event', capacity: 10 }; },
+  async findEvents(query) { return [{ id: 1, title: 'Sample Event', query }]; },
+  async getEventAttendees(eventId) { return [{ id: 1, name: 'Alice' }]; },
+  async recommendEvents(userId) { return [{ id: 2, title: 'Recommended Event' }]; }
+};
+const eventService = new EventService(mockDataLayer);
+
 function send(reply) {
   process.stdout.write(JSON.stringify(reply) + '\n');
 }
 
-// Gelen mesaja göre yanıtı belirler.
-function handle(msg) {
+async function handle(msg) {
   if (msg.method === 'initialize') {
     return {
       jsonrpc: '2.0',
@@ -15,13 +22,13 @@ function handle(msg) {
       result: {
         protocolVersion: msg.params.protocolVersion,
         capabilities: { tools: {} },
-        serverInfo: { name: 'lectures', version: '0.1.0' },
+        serverInfo: { name: 'club-events-mcp', version: '1.0.0' },
       },
     };
   }
 
   if (msg.method === 'notifications/initialized') {
-    return null; // Bildirimler yanıt gerektirmez.
+    return null;
   }
 
   if (msg.method === 'tools/list') {
@@ -48,6 +55,38 @@ function handle(msg) {
               type: 'object',
               properties: {}
             }
+          },
+          {
+            name: 'find_event',
+            description: 'Searches for club events by keyword, title, or date to help users discover relevant activities.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                query: { type: 'string', description: 'Keyword, title, or date to search events' }
+              }
+            }
+          },
+          {
+            name: 'get_event_attendees',
+            description: 'Retrieves the list of members registered for a specific club event to check capacity.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                eventId: { type: 'integer', description: 'ID of the event' }
+              },
+              required: ['eventId']
+            }
+          },
+          {
+            name: 'recommend_events',
+            description: 'Suggests upcoming events to a user based on their past event participation history.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                userId: { type: 'integer', description: 'ID of the user' }
+              },
+              required: ['userId']
+            }
           }
         ]
       }
@@ -57,29 +96,84 @@ function handle(msg) {
   if (msg.method === 'tools/call') {
     const toolName = msg.params.name;
     const args = msg.params.arguments || {};
+    const user = msg.params.user || { id: 1, role: 'organizer' };
 
-    if (toolName === 'find_lecture') {
-      const lectures = JSON.parse(fs.readFileSync('mcp-server/lectures.json', 'utf8'));
+    try {
+      if (toolName === 'find_lecture') {
+        const lectures = JSON.parse(fs.readFileSync('mcp-server/lectures.json', 'utf8'));
+        let found = [];
+        if (args.number !== undefined) {
+          found = lectures.filter(l => l.number === args.number);
+        } else {
+          const query = (args.query || '').toLowerCase();
+          found = lectures.filter(l =>
+            l.title.toLowerCase().includes(query) ||
+            (l.description && l.description.toLowerCase().includes(query))
+          );
+        }
 
-      let found = [];
-      if (args.number !== undefined) {
-        found = lectures.filter(l => l.number === args.number);
-      } else {
-        const query = (args.query || '').toLowerCase();
-        found = lectures.filter(l =>
-          l.title.toLowerCase().includes(query) ||
-          (l.description && l.description.toLowerCase().includes(query))
-        );
-      }
+        if (found.length === 0) {
+          return {
+            jsonrpc: '2.0',
+            id: msg.id,
+            result: {
+              content: [{ type: 'text', text: 'Lecture not found' }],
+              isError: true
+            }
+          };
+        }
 
-      // Eğer ders bulunamadıysa isError: true dönmeliyiz
-      if (found.length === 0) {
         return {
           jsonrpc: '2.0',
           id: msg.id,
           result: {
-            content: [{ type: 'text', text: 'Lecture not found' }],
-            isError: true
+            content: [{ type: 'text', text: JSON.stringify(found, null, 2) }]
+          }
+        };
+      }
+
+      if (toolName === 'list_recent_messages') {
+        return {
+          jsonrpc: '2.0',
+          id: msg.id,
+          result: {
+            content: [{ type: 'text', text: 'No recent messages found.' }]
+          }
+        };
+      }
+
+      if (toolName === 'find_event') {
+        const query = args.query || '';
+        const results = await eventService.findEvents(query);
+        return {
+          jsonrpc: '2.0',
+          id: msg.id,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(results, null, 2) }]
+          }
+        };
+      }
+
+      if (toolName === 'get_event_attendees') {
+        const eventId = args.eventId;
+        const attendees = await eventService.getEventAttendees(eventId, user);
+        return {
+          jsonrpc: '2.0',
+          id: msg.id,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(attendees, null, 2) }]
+          }
+        };
+      }
+
+      if (toolName === 'recommend_events') {
+        const userId = args.userId || user.id;
+        const recommendations = await eventService.recommendEvents(userId);
+        return {
+          jsonrpc: '2.0',
+          id: msg.id,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(recommendations, null, 2) }]
           }
         };
       }
@@ -87,52 +181,25 @@ function handle(msg) {
       return {
         jsonrpc: '2.0',
         id: msg.id,
-        result: {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(found, null, 2)
-            }
-          ]
-        }
+        error: { code: -32602, message: 'Unknown tool' }
       };
-    }
-
-    if (toolName === 'list_recent_messages') {
+    } catch (err) {
       return {
         jsonrpc: '2.0',
         id: msg.id,
         result: {
-          content: [
-            {
-              type: 'text',
-              text: 'No recent messages found.'
-            }
-          ]
+          content: [{ type: 'text', text: err.message }],
+          isError: true
         }
       };
     }
-
-    // Bilinmeyen araç çağrısı için protokol hatası (-32602)
-    return {
-      jsonrpc: '2.0',
-      id: msg.id,
-      error: {
-        code: -32602,
-        message: 'Unknown tool'
-      }
-    };
   }
 
-  // Bilinmeyen metotlar için protokol hatası (-32601)
   if (msg.id !== undefined) {
     return {
       jsonrpc: '2.0',
       id: msg.id,
-      error: {
-        code: -32601,
-        message: 'Method not found'
-      }
+      error: { code: -32601, message: 'Method not found' }
     };
   }
 
@@ -141,11 +208,11 @@ function handle(msg) {
 
 const lines = readline.createInterface({ input: process.stdin });
 
-lines.on('line', (line) => {
+lines.on('line', async (line) => {
   console.error('got: ' + line);
   try {
     const parsed = JSON.parse(line);
-    const reply = handle(parsed);
+    const reply = await handle(parsed);
     if (reply) send(reply);
   } catch (err) {
     console.error('Invalid JSON: ' + err.message);
