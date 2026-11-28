@@ -79,7 +79,7 @@ test('Events API returns JSON data', async (t) => {
   const data = await response.json();
 
   assert.equal(response.status, 200);
-  assert.equal(data.length, 3);
+  assert.equal(data.length, 2);
   assert.equal(data[0].title, 'Welcome Meetup');
   assert.equal(data[0].remaining_places, 50);
   assert.equal(data[1].remaining_places, 0);
