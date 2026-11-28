@@ -30,8 +30,17 @@ export class EventService {
       throw error;
     }
 
-    const registration = await this.db.createRegistration(userId, eventId);
-    return { success: true, registration, event };
+    try {
+      const registration = await this.db.createRegistration(userId, eventId);
+      return { success: true, registration, event };
+    } catch (dbErr) {
+      if (dbErr.code === '23505') {
+        const error = new Error(`User is already registered for event "${event.title}"`);
+        error.status = 409;
+        throw error;
+      }
+      throw dbErr;
+    }
   }
 
   async findEvents(query = '') {

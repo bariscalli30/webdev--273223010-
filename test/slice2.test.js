@@ -1,21 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import express from 'express';
-import { createEventRouter } from '../src/routes/events.js';
-import { EventService } from '../src/services/eventService.js';
-
-function createApp(db, user = null) {
-  const app = express();
-  app.use(express.json());
-  app.use((req, res, next) => {
-    if (user) {
-      req.user = user;
-    }
-    next();
-  });
-  app.use('/events', createEventRouter(new EventService(db)));
-  return app;
-}
+import { createApp } from '../src/app.js';
 
 test('AC-12: A signed-in member can register for an upcoming event that has free places, and a new row appears in the registrations table', async () => {
   const registrationsTable = [];
