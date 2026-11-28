@@ -106,7 +106,7 @@ test('EventService findEvents returns an empty array without a database method',
   assert.deepEqual(await new EventService({}).findEvents('music'), []);
 });
 
-test.skip('EventService getEventAttendees rejects an unauthenticated user', async () => {
+test('EventService getEventAttendees rejects an unauthenticated user', async () => {
   const service = new EventService({});
 
   await assert.rejects(
