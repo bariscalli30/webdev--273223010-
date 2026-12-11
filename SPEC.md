@@ -49,5 +49,33 @@ Club events
 - **Stack:** Server-rendered HTML/templates or lightweight web UI served by the Node.js application, following `docs/UI.md`.
 - **Screens:** Events feed/list screen, event detail & RSVP screen, organizer event creation/management screen, and sign-in/account screen.
 
+## Architecture
+| Screen | Rendered | Why | While loading |
+| --- | --- | --- | --- |
+| Events | Server-side | To show current events from the database. | The browser waits for the page to load. |
+| Sign in | Server-side | To keep authentication simple and secure. | The browser waits for the server response. |
+| Register | Server-side | To validate and create user accounts on the server. | The browser waits for the registration result. |
+| My account | Server-side | To display the current user's account information. | The browser waits for the account page. |
+| Account linking | Server-side | To verify and link existing user accounts securely. | The browser waits for verification. |
+| AI Event Draft | Server-side + client-side JavaScript | To generate event descriptions and tags using Gemini. | Shows "Generating suggestion..." and disables the button. |
+
 ## Spec vs result
-- Update this section after implementing features to record any differences between the initial spec and the actual implementation, including what was simplified, adjusted, or missed.
+
+### Implemented
+- Events listing with title, date, location and remaining capacity.
+- RSVP backend with duplicate registration and capacity checks.
+- Local registration and login with hashed passwords.
+- GitHub OAuth and secure account linking.
+- Gemini event description and tag generation.
+- Fallback when the AI service is unavailable.
+- Docker, Neon PostgreSQL, Render deployment and CI.
+
+### Simplified or missing
+- The events list does not have a dedicated upcoming-only filter.
+- A separate registered events screen is not implemented.
+- Waitlist and registration cancellation are not implemented.
+- Organizer event creation, editing and cancellation are missing.
+- Personalized AI recommendations are not implemented.
+- MCP tools differ from the original specification.
+- Some acceptance tests are placeholders and need real assertions.
+- Some UI and accessibility checks remain incomplete.
