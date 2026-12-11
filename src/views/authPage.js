@@ -51,7 +51,7 @@ export function renderAuthPage(
 
       <a class="back-link" href="/events">
         Browse events
-      </a>
+      </a> | <a href="/event-draft">AI Event Draft</a>
 
       <form method="post" action="/logout">
         ${tokenField}

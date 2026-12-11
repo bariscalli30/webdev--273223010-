@@ -1,3 +1,5 @@
+import { EventDraftService } from './services/posterService.js';
+import { createEventDraftRouter } from './routes/eventDraft.js';
 import express from 'express';
 import { createEventRouter } from './routes/events.js';
 import { createAuthRouter } from './routes/auth.js';
@@ -81,6 +83,10 @@ export function createApp(
     app.locals.githubEnabled = Boolean(githubConfig);
 
     app.use(createAuthRouter(authService));
+
+    app.use(
+      createEventDraftRouter(new EventDraftService())
+    );
 
     if (githubConfig) {
       app.use(
