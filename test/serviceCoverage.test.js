@@ -121,7 +121,7 @@ test('EventService getEventAttendees rejects a missing event', async () => {
   });
 
   await assert.rejects(
-    service.getEventAttendees(999, { id: 7 }),
+    service.getEventAttendees(999, { id: 7, role: 'organizer' }),
     error => error.status === 404
   );
 });
@@ -134,7 +134,7 @@ test('EventService getEventAttendees returns attendees', async () => {
   });
 
   assert.deepEqual(
-    await service.getEventAttendees(1, { id: 7 }),
+    await service.getEventAttendees(1, { id: 7, role: 'organizer' }),
     expected
   );
 });
@@ -145,7 +145,7 @@ test('EventService getEventAttendees returns an empty array without a database m
   });
 
   assert.deepEqual(
-    await service.getEventAttendees(1, { id: 7 }),
+    await service.getEventAttendees(1, { id: 7, role: 'organizer' }),
     []
   );
 });
